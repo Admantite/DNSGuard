@@ -1,0 +1,9 @@
+# DNSGuard practice blocklist (hosts format).
+# Invented names under the reserved ".test" ending.
+
+127.0.0.1 localhost
+::1       localhost
+
+0.0.0.0 popup.classroom.test
+0.0.0.0 malware-demo.test    # invented, harmless name
+127.0.0.1 spy.classroom.test stats.classroom.test

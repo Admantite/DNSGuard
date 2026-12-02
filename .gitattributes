@@ -1,0 +1,9 @@
+# Keep Windows batch files with CRLF line endings, whatever the Git settings of the person who clones.
+* text=auto
+*.bat text eol=crlf
+*.md text
+*.py text
+*.html text
+*.css text
+*.js text
+*.png binary

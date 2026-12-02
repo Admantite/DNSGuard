@@ -1,0 +1,10 @@
+{
+  "policy": "default_allow",
+  "listen_address": "127.0.0.1",
+  "dns_port": 53535,
+  "proxy_port": 1080,
+  "upstream_server": "1.1.1.1",
+  "upstream_port": 53,
+  "upstream_timeout": 3.0,
+  "auto_start": true
+}

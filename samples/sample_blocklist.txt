@@ -1,0 +1,9 @@
+# DNSGuard practice blocklist (plain format: one domain per line).
+# These names are INVENTED and use the reserved ".test" ending,
+# so they do not exist on the real internet.
+
+ads.classroom.test
+tracker.classroom.test
+phishing-example.test
+# A "*." line also blocks every subdomain:
+*.badsite.test

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dnsguard-token" content="{{ token }}">
+  <title>DNSGuard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">DG</span><div><strong>DNSGuard</strong><small>Local DNS Sinkhole</small></div></div>
+  <nav>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#lists">Domain Lists</a>
+    <a href="#history">Query History</a>
+    <a href="#settings">Settings</a>
+  </nav>
+  <span id="header-status" class="pill">Checking…</span>
+</header>
+
+<main>
+<div id="notice" class="notice" role="status" hidden></div>
+
+<!-- ============================ 1. DASHBOARD ============================ -->
+<section id="dashboard">
+  <div id="legacy-box" class="card conflict-card" hidden>
+    <h2>⚠ Windows still seems to use a local DNS server</h2>
+    <p>The old system-wide Protection Mode has been retired. <span id="legacy-note"></span>DNSGuard no longer listens on port 53, so if Windows is still set to <code>127.0.0.1</code> or <code>::1</code> as its DNS server, websites may not open in your normal programs. DNSGuard did <strong>not</strong> change that setting and never will. To go back to automatic DNS, follow the steps in <code>RESTORE_MY_DNS.txt</code>.</p>
+    <div class="row"><button id="legacy-check-button" type="button" class="secondary small">Check again</button></div>
+  </div>
+
+  <div class="card browser-card">
+    <h2>Browser Protection</h2>
+    <p class="muted">Only the dedicated <strong>DNSGuard Edge</strong> window is filtered. Your ordinary Edge and every other program are not protected and not affected. DNSGuard changes no Windows settings.</p>
+    <ul class="checklist">
+      <li><span>1. DNS server</span><b id="st-dns" class="state off">…</b><small id="st-dns-detail"></small></li>
+      <li><span>2. Browser proxy</span><b id="st-proxy" class="state off">…</b><small id="st-proxy-detail"></small></li>
+      <li><span>3. Protected browser</span><b id="st-browser" class="state off">…</b><small id="st-browser-detail"></small></li>
+      <li><span>4. Browser DNS connection</span><b id="st-verified" class="state off">…</b><small id="st-verified-detail"></small></li>
+    </ul>
+    <div class="buttons left">
+      <button id="launch-button" type="button" class="big">Launch DNSGuard Edge</button>
+      <button id="verify-button" type="button" class="secondary">Verify Connection</button>
+      <button id="close-browser-button" type="button" class="secondary">Close Protected Browser</button>
+    </div>
+    <p id="browser-message" class="guide-result" hidden></p>
+    <p class="muted small-print">“Launched” only means the window is open. “Verified” appears only after a lookup made by that window has really arrived at DNSGuard (see <em>Query History</em>, origin <em>Browser</em>). When you change a rule or the policy, DNSGuard also closes the open proxy connections to names that are now blocked, so the change applies to the running window. Content that was already downloaded (a page on screen, the browser's memory cache) can stay visible until you reload; reloading cannot reach a blocked name.</p>
+  </div>
+  <div class="card policy-card">
+    <h2>Filtering Policy</h2>
+    <label class="policy-option"><input type="radio" name="policy" value="default_allow">
+      <span><strong>Default Allow</strong> (blacklist mode)
+        <small>Every domain is allowed unless it is on the blacklist. The whitelist overrides the blacklist. This is the normal policy.</small></span></label>
+    <label class="policy-option"><input type="radio" name="policy" value="default_deny">
+      <span><strong>Default Deny</strong> (allowlist-only mode)
+        <small>Every domain is blocked unless it is on the whitelist. Blocked names get NXDOMAIN and are never sent to the upstream resolver. The exact-name and subdomain options of whitelist entries are respected. Two built-in exceptions stay available: the offline test record (<code>{{ offline_domain }}</code>) and DNSGuard's own connection checks (<code>*.verify.dnsguard.test</code>).</small></span></label>
+    <p class="muted small-print">A change applies to the <strong>next DNS request</strong> at once; nothing restarts. DNSGuard also checks the connections that DNSGuard Edge already has and closes the open ones to names that become blocked, so you normally do not need to restart DNSGuard Edge. Content the browser already downloaded can stay visible until it is reloaded. If something still looks stale, press <em>Close Protected Browser</em> and <em>Launch DNSGuard Edge</em> again.</p>
+  </div>
+
+  <div class="card server-bar">
+    <div>
+      <h2 id="server-title">DNSGuard</h2>
+      <p id="server-detail" class="muted"></p>
+      <p id="server-error" class="error-text"></p>
+    </div>
+    <div class="buttons">
+      <button id="start-button" type="button">Start DNSGuard</button>
+      <button id="stop-button" type="button" class="secondary">Stop DNSGuard</button>
+    </div>
+  </div>
+
+  <div class="card test-card">
+    <h2>Test Domain</h2>
+    <p class="muted">Sends a real DNS packet to DNSGuard's listening socket and shows the reply. This tests DNSGuard itself; it does not prove that your browser is protected.</p>
+    <form id="test-form" class="row">
+      <input id="test-domain" placeholder="example.com" autocomplete="off" spellcheck="false" maxlength="260" aria-label="Domain to test" required>
+      <select id="test-type" aria-label="Record type">
+        {% for name in types %}<option>{{ name }}</option>{% endfor %}
+      </select>
+      <select id="test-protocol" aria-label="Protocol"><option>UDP</option><option>TCP</option></select>
+      <button id="test-button" type="submit">Test Domain</button>
+    </form>
+    <button id="offline-button" type="button" class="link" data-domain="{{ offline_domain }}">
+      Use the OFFLINE TEST record ({{ offline_domain }}) – works without internet</button>
+
+    <div id="test-result" class="result" hidden aria-live="polite">
+      <div class="result-head"><span id="result-badge" class="badge"></span><strong id="result-summary"></strong></div>
+      <p id="result-offline" class="offline-flag" hidden>OFFLINE TEST RECORD – answered by DNSGuard itself, not a real internet lookup.</p>
+      <p id="result-conflict" class="conflict" hidden></p>
+      <dl id="result-facts"></dl>
+      <div id="result-answers"></div>
+      <div class="row quick">
+        <button id="quick-block" type="button" class="secondary small">Add this domain to Blacklist</button>
+        <button id="quick-allow" type="button" class="secondary small">Add this domain to Whitelist</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tiles">
+    <div class="card tile"><span>Total requests</span><strong id="stat-total">0</strong></div>
+    <div class="card tile allowed"><span>✓ Allowed</span><strong id="stat-allowed">0</strong></div>
+    <div class="card tile blocked"><span>⛔ Blocked</span><strong id="stat-blocked">0</strong></div>
+    <div class="card tile failed"><span>⚠ Failed</span><strong id="stat-failed">0</strong></div>
+    <div class="card tile"><span>Blocking percentage</span><strong id="stat-percent">0%</strong><small>of all requests</small></div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2>Allowed vs blocked</h2>
+      <p id="chart-empty" class="muted">No DNS requests recorded yet.</p>
+      <div id="chart" hidden>
+        <div class="bar-row" id="row-allowed"><span>✓ Allowed</span><div class="track"><div id="bar-allowed" class="bar allowed"></div></div><b id="bar-allowed-value"></b></div>
+        <div class="bar-row" id="row-blocked"><span>⛔ Blocked</span><div class="track"><div id="bar-blocked" class="bar blocked"></div></div><b id="bar-blocked-value"></b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Most frequently blocked</h2>
+      <div class="table-wrap"><table><thead><tr><th>Domain</th><th class="num">Times blocked</th></tr></thead><tbody id="top-blocked"></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Recent DNS requests</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Time</th><th>Domain</th><th>Type</th><th>Origin</th><th>Status</th><th>Decision</th><th>Reply</th><th class="num">Time (ms)</th></tr></thead>
+      <tbody id="recent"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ========================== 2. DOMAIN LISTS ========================== -->
+<section id="lists" hidden>
+  <div id="policy-hint" class="card conflict-card" hidden>
+    <strong>Default Deny is on:</strong> only names on the whitelist (plus the two built-in exceptions) are allowed. Everything else is blocked even if it is on no list.
+  </div>
+  <div class="card">
+    <h2>Would this domain be blocked?</h2>
+    <p class="muted">Looks only at your lists (no DNS packet is sent). Use <em>Test Domain</em> on the Dashboard for a real query.</p>
+    <form id="check-form" class="row">
+      <input id="check-domain" placeholder="ads.example.com" autocomplete="off" spellcheck="false" maxlength="260" aria-label="Domain to check" required>
+      <button type="submit">Check Domain</button>
+    </form>
+    <p id="check-result" class="check-result" hidden aria-live="polite"></p>
+  </div>
+
+  <div id="conflict-box" class="card conflict-card" hidden aria-live="polite">
+    <h2>⚠ Please read: whitelist and blacklist overlap</h2>
+    <ul id="conflict-list"></ul>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2>Blacklist <small>blocked</small></h2>
+      <form class="add-form" data-list="blacklist">
+        <div class="row"><input placeholder="domain to block" autocomplete="off" spellcheck="false" maxlength="260" aria-label="Domain to block" required><button type="submit">Add</button></div>
+        <label><input type="checkbox" checked> Also block its subdomains</label>
+      </form>
+      <div class="table-wrap scroll"><table><thead><tr><th>Domain</th><th>Subdomains</th><th></th></tr></thead><tbody id="blacklist-rows"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>Whitelist <small>always allowed – beats every blacklist</small></h2>
+      <form class="add-form" data-list="whitelist">
+        <div class="row"><input placeholder="domain to allow" autocomplete="off" spellcheck="false" maxlength="260" aria-label="Domain to allow" required><button type="submit">Add</button></div>
+        <label><input type="checkbox"> Also allow its subdomains</label>
+      </form>
+      <div class="table-wrap scroll"><table><thead><tr><th>Domain</th><th>Subdomains</th><th></th></tr></thead><tbody id="whitelist-rows"></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Import a blocklist</h2>
+    <p class="muted">A plain-text list (one domain per line) or hosts format (<code>0.0.0.0 domain</code>). Maximum 5 MB. DNSGuard only reads the names; it never visits them. Practice files are in the <code>samples</code> folder.</p>
+    <form id="import-form">
+      <div class="form-grid">
+        <label>File<input id="import-file" type="file" accept=".txt,.list,.hosts" required></label>
+        <label>List name (optional)<input id="import-name" maxlength="80" placeholder="Class sample list"></label>
+        <label>Where it came from (optional)<input id="import-source" maxlength="300" placeholder="Website or author"></label>
+      </div>
+      <div class="row">
+        <label><input id="import-subdomains" type="checkbox"> Also block subdomains of every entry</label>
+        <button type="submit">Import List</button>
+      </div>
+    </form>
+    <h3>Imported blocklists</h3>
+    <p class="muted">Every successfully imported list appears here with its name, source, number of domains and import date. These domains are blocked, but they are <strong>not</strong> in your own Blacklist above. Press <em>View domains</em> to see every domain of a list.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name and source</th><th>Format</th><th class="num">Domains</th><th class="num">Skipped lines</th><th>Subdomains</th><th>Imported</th><th></th></tr></thead>
+      <tbody id="import-rows"></tbody>
+    </table></div>
+    <div id="import-detail" class="card detail-card" hidden>
+      <h3 id="import-detail-title"></h3>
+      <div class="row">
+        <input id="import-detail-search" placeholder="Search this list" autocomplete="off" aria-label="Search the domains of this list">
+        <button id="import-detail-close" type="button" class="secondary small">Close</button>
+      </div>
+      <div class="table-wrap scroll"><table>
+        <thead><tr><th>Domain</th><th>Subdomains</th><th>Decision now</th></tr></thead>
+        <tbody id="import-detail-rows"></tbody>
+      </table></div>
+      <div class="row pager">
+        <button id="import-detail-newer" type="button" class="secondary small">← Newer</button>
+        <span id="import-detail-count" class="muted"></span>
+        <button id="import-detail-older" type="button" class="secondary small">Older →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= 3. QUERY HISTORY ========================== -->
+<section id="history" hidden>
+  <div class="card monitor-card">
+    <h2>Live Domain Monitor</h2>
+    <p class="muted">One row per domain. The <strong>DNS history</strong> columns count requests that already happened. <strong>Open now</strong> counts connections that are open through the proxy at this moment. The buttons save the rule, apply it at once and close the open connections it affects. Content the browser has already downloaded (a page it is showing, its memory cache) can stay visible, but DNSGuard stops further network communication with a blocked name.</p>
+    <div class="row">
+      <input id="monitor-search" placeholder="Search by domain" autocomplete="off" aria-label="Search the monitor by domain">
+      <select id="monitor-filter" aria-label="Filter the monitor">
+        <option value="all">All domains</option><option value="active">Open connections now</option>
+        <option value="blocked">Blocked now</option><option value="allowed">Allowed now</option>
+      </select>
+      <span id="monitor-count" class="muted"></span>
+    </div>
+    <p id="monitor-message" class="guide-result" hidden></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Domain</th><th>Addresses (where known)</th><th class="num">DNS requests</th><th class="num">Allowed</th><th class="num">Blocked</th><th class="num">Open now</th><th>Last seen</th><th>Decision now</th><th>Matched rule / reason</th><th>Actions</th></tr></thead>
+      <tbody id="monitor-rows"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Query History</h2>
+    <div class="row">
+      <input id="history-search" placeholder="Search by domain" autocomplete="off" aria-label="Search history by domain">
+      <select id="history-status" aria-label="Filter by status">
+        <option value="">All statuses</option><option value="allowed">Allowed</option>
+        <option value="blocked">Blocked</option><option value="failed">Failed</option>
+      </select>
+      <button id="clear-button" type="button" class="danger">Clear History</button>
+    </div>
+    <label class="option"><input id="history-checks" type="checkbox"> Also show DNSGuard's own connection checks (<code>*.verify.dnsguard.test</code>)</label>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Timestamp</th><th>Origin</th><th>Domain</th><th>Type</th><th>Via</th><th>Status</th><th>Decision</th><th>Reply</th><th class="num">Time (ms)</th><th>Answered by / reason</th></tr></thead>
+      <tbody id="history-rows"></tbody>
+    </table></div>
+    <div class="row pager">
+      <button id="newer-button" type="button" class="secondary small">← Newer</button>
+      <span id="history-count" class="muted"></span>
+      <button id="older-button" type="button" class="secondary small">Older →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 4. SETTINGS ============================ -->
+<section id="settings" hidden>
+  <div class="card narrow">
+    <h2>Settings</h2>
+    <form id="settings-form">
+      <label>DNS server port<input id="set-dns-port" type="number" min="1" max="65535" required><small>53535 is recommended. DNSGuard never uses port 53.</small></label>
+      <label>Browser proxy port (SOCKS5)<input id="set-proxy-port" type="number" min="1" max="65535" required><small>1080 is recommended. After a change, close the protected browser and launch it again.</small></label>
+      <label>Upstream DNS server (IP address)<input id="set-upstream" required><small>Default 1.1.1.1. If your network blocks it, use the DNS server your network gives you.</small></label>
+      <label>Upstream port<input id="set-upstream-port" type="number" min="1" max="65535" required></label>
+      <label>Upstream timeout (seconds)<input id="set-timeout" type="number" min="0.5" max="10" step="0.5" required></label>
+      <label class="inline"><input id="set-autostart" type="checkbox"> Start the DNS server and browser proxy when DNSGuard opens</label>
+      <button type="submit">Save Settings</button>
+    </form>
+  </div>
+  <div class="card narrow">
+    <h2>Fixed for safety</h2>
+    <p>The DNS server (<code id="set-listen">127.0.0.1</code>), the browser proxy (<code>127.0.0.1</code>) and the dashboard (<code id="set-web"></code>) accept connections from this computer only. DNSGuard never changes Windows DNS or proxy settings, network adapters, the registry, the firewall or your normal Edge profile, and it never asks for administrator rights. Only the DNSGuard Edge window uses the proxy.</p>
+    <h2>Offline test record</h2>
+    <p><code>{{ offline_domain }}</code> is answered by DNSGuard itself (A record <code>{{ offline_ip }}</code>). It is a practice record, not a real internet result. The blacklist and whitelist apply to it.</p>
+  </div>
+</section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

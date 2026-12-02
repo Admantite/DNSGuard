@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNSGuard protected browser</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-name="{{ name }}">
+<main class="start-page">
+  <div class="card">
+    <div class="brand"><span class="logo">DG</span><div><strong>DNSGuard protected browser</strong><small>This window sends website connections through DNSGuard</small></div></div>
+    <p id="start-result" class="guide-result">Checking whether this window really uses DNSGuard…</p>
+    <p class="muted">The check asks this browser to open a made-up address. If the request reaches DNSGuard through the proxy, it is recorded in the Query History with the origin <em>Browser</em>. The picture below is expected to stay empty: the made-up address does not exist.</p>
+    <img id="probe" alt="" width="1" height="1" src="http://{{ name }}/check.png">
+    <p>Now open a website in this window, for example <code>example.com</code>. Pages that are blocked by your blacklist cannot be reached. Your ordinary Edge window is not protected.</p>
+    <p><a href="http://127.0.0.1:8080/" id="dashboard-link">Open the DNSGuard dashboard</a></p>
+  </div>
+</main>
+<script src="{{ url_for('static', filename='browser_start.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+HOW TO GET YOUR NORMAL INTERNET BACK (works even when DNSGuard is closed)
+=========================================================================
+
+When do I need this?
+  Only if you used the OLD "Protection Mode" of DNSGuard (which asked you to set the
+  Windows DNS server to 127.0.0.1 and ::1) and websites in your normal programs do
+  not open now ("DNS_PROBE_FINISHED_NO_INTERNET", "server not found" and similar).
+  Windows is asking for DNS at 127.0.0.1, and nobody is listening any more: the new
+  DNSGuard does not use port 53 and never changes your Windows settings.
+
+  The new browser protection does NOT need any Windows setting. You can check
+  whether your computer still has the old setting: open PowerShell and run
+      ipconfig /all
+  (it only shows information). If "DNS Servers" lists 127.0.0.1 or ::1, follow the
+  steps below. DNSGuard's dashboard also shows a yellow warning in that case.
+
+  Put Windows DNS back to Automatic, as below. DNSGuard is NOT needed for this.
+Steps (Windows 11 Settings)
+---------------------------
+ 1. Press the Windows key, type "Settings" and open it.
+ 2. Network & internet  ->  Wi-Fi  (or "Ethernet" if you use a cable).
+ 3. Click "Hardware properties" (or your network's "Properties").
+ 4. Find "DNS server assignment" and click "Edit".
+ 5. In the drop-down choose "Automatic (DHCP)" and click "Save".
+    (If you had typed your own DNS numbers before you started, choose "Manual"
+    and type those numbers back instead. This is why you wrote them down.)
+ 6. Open a website to check that the internet works again.
+
+Classic way (also fine, the menus never change)
+-----------------------------------------------
+ 1. Press Win + R, type   ncpa.cpl   and press Enter.
+ 2. Right-click your Wi-Fi (or Ethernet) connection -> Properties.
+ 3. Click "Internet Protocol Version 4 (TCP/IPv4)" -> Properties.
+    Choose "Obtain DNS server address automatically" -> OK.
+ 4. Click "Internet Protocol Version 6 (TCP/IPv6)" -> Properties.
+    Choose "Obtain DNS server address automatically" -> OK.
+ 5. Close the window. Windows may ask for permission. That prompt comes from
+    Windows itself, not from DNSGuard.
+
+Check it worked
+---------------
+ Open a Terminal and type:   ipconfig /all
+ Under your Wi-Fi/Ethernet adapter, "DNS Servers" should show your router or
+ network again, NOT 127.0.0.1 or ::1.
+
+Still no internet?
+------------------
+ - Turn Wi-Fi off and on, or disconnect and reconnect to the network.
+ - Restart the computer.
+ - Remember that the setting belongs to one connection: if you changed it for
+   "Wi-Fi", the VPN or Ethernet connection is separate.
+ - Browser "Secure DNS" settings are separate too (see the User Guide).

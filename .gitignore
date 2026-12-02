@@ -1,0 +1,35 @@
+﻿# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+
+# ---- DNSGuard private runtime data: NEVER publish ----
+# lists.json, queries.db (DNS history) and the DNSGuard Edge profile live in data/
+data/
+edge-profile/
+config.json.old
+*.db
+*.db-wal
+*.db-shm
+*.lock
+
+# ---- secrets (DNSGuard needs none; this is a safety net) ----
+.env
+*.pem
+*.key
+
+# ---- editors, operating system, temporary and backup files ----
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+*.tmp
+*.bak
+*.log
+*-backup-*/

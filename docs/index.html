@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNSGuard – DNS Sinkhole with Policy-Based Access Control and Real-Time Connection Monitoring</title>
+  <meta name="description" content="DNSGuard is a local DNS sinkhole for Windows with Default Allow / Default Deny policies, a dedicated Edge window through a local SOCKS5 proxy, and a Live Domain Monitor.">
+  <meta name="theme-color" content="#0a1423">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232dd4bf'/%3E%3Ctext x='32' y='42' font-size='28' font-weight='800' text-anchor='middle' fill='%2305202a' font-family='Segoe UI,Arial'%3EDG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="DNSGuard home"><span class="logo">DG</span><span><strong>DNSGuard</strong><small>Local DNS Sinkhole</small></span></a>
+    <nav aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#policies">Policies</a>
+      <a href="#monitor">Monitor</a>
+      <a href="#demo">Simulation</a>
+      <a href="#install">Install</a>
+    </nav>
+    <a class="btn small" href="https://github.com/Admantite/DNSGuard">GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Network Security project</p>
+      <h1>DNS Sinkhole with <span>Policy-Based Access Control</span> and Real-Time Connection Monitoring</h1>
+      <p class="lead">DNSGuard is a real DNS server for your own Windows computer. It blocks unwanted names with a genuine <code>NXDOMAIN</code>, lets you choose between <strong>Default Allow</strong> and <strong>Default Deny</strong>, and filters a dedicated Edge window through a local proxy – <strong>without changing any Windows setting</strong> and without administrator rights.</p>
+      <div class="cta">
+        <a class="btn big" href="https://github.com/Admantite/DNSGuard/releases/download/v1.0.0/DNSGuard-1.0.0.zip">Download Project</a>
+        <a class="btn big ghost" href="https://github.com/Admantite/DNSGuard">View Source Code</a>
+      </div>
+      <p class="meta">v1.0.0 · Windows 10/11 · Python 3.10+ · MIT licence · 271 automated tests</p>
+    </div>
+    <figure class="shot hero-shot">
+      <img src="assets/dashboard.png" alt="The DNSGuard dashboard with the Browser Protection panel, the Filtering Policy selector, statistics and recent requests" width="1280" height="1750">
+      <figcaption>The real dashboard (demonstration data only).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="overview" class="band">
+  <div class="wrap narrow">
+    <h2>What it does</h2>
+    <p>Most programs ask DNS for an address before they connect. DNSGuard sits at that point: every name is checked against your <strong>whitelist</strong>, your <strong>blacklist</strong> and a <strong>filtering policy</strong>. A blocked name gets “no such domain”, so the program never learns where to connect. Every request is saved in a local history, and a live monitor shows which connections are open <em>right now</em>.</p>
+    <p class="note"><strong>Honest scope:</strong> DNSGuard protects the connections of its own <em>DNSGuard Edge</em> window, not the whole computer. That is a deliberate design choice – it needs no change to Windows DNS, proxy, firewall or registry settings.</p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Main features</h2>
+    <div class="grid cards">
+      <article class="card"><h3>Real DNS sinkhole</h3><p>UDP and TCP server with real packet decoding, validated upstream replies and honest <code>SERVFAIL</code> for failures.</p></article>
+      <article class="card"><h3>Two filtering policies</h3><p><strong>Default Allow</strong> or <strong>Default Deny</strong>, switchable while running and saved in <code>config.json</code>.</p></article>
+      <article class="card"><h3>Whitelist &amp; blacklist</h3><p>Exact names or whole subdomain trees. The whitelist always wins. Import blocklists and read every imported domain.</p></article>
+      <article class="card"><h3>Dedicated Edge window</h3><p>Launched, verified and closed from the dashboard with its own profile. Your normal Edge is never touched.</p></article>
+      <article class="card"><h3>Live Domain Monitor</h3><p>DNS history beside the connections open right now, with one-click <em>Block</em>, <em>Allow</em>, <em>Reset rule</em> and <em>Disconnect</em>.</p></article>
+      <article class="card"><h3>Live enforcement</h3><p>Change a rule and open connections that are no longer allowed are closed immediately, on both sides.</p></article>
+      <article class="card"><h3>Explainable history</h3><p>Each request shows its origin and its decision: blocked by blacklist, blocked by Default Deny, allowed by whitelist, allowed by default.</p></article>
+      <article class="card"><h3>Safe by design</h3><p>Loopback only, Host/Origin/CSRF checks, no HTTPS interception, no administrator rights, 271 automated tests.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="architecture" class="band">
+  <div class="wrap">
+    <h2>Network architecture</h2>
+    <p class="sub">Everything runs on <code>127.0.0.1</code>. Nothing is reachable from another computer.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 980 560" role="img" aria-labelledby="dia-title dia-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="dia-title">DNSGuard network architecture</title>
+        <desc id="dia-desc">The DNSGuard Edge window sends SOCKS5 connection requests to the local proxy. The proxy asks the DNS engine for the address using real DNS packets. A blocked name gets NXDOMAIN and the proxy refuses. An allowed name is resolved through the upstream resolver and the proxy connects to the returned numeric address. The dashboard controls the rules and reads the SQLite history.</desc>
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker>
+          <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5646e"/></marker>
+        </defs>
+        <rect x="8" y="8" width="964" height="544" rx="18" fill="#0d1a2e" stroke="#243857"/>
+        <text x="30" y="40" class="d-label">YOUR COMPUTER (127.0.0.1 only)</text>
+
+        <rect x="40" y="70" width="260" height="92" rx="12" class="d-box"/>
+        <text x="170" y="104" class="d-title" text-anchor="middle">DNSGuard Edge window</text>
+        <text x="170" y="128" class="d-small" text-anchor="middle">own profile · per-process proxy option</text>
+        <text x="170" y="148" class="d-small" text-anchor="middle">no Windows setting changed</text>
+
+        <rect x="40" y="430" width="260" height="86" rx="12" class="d-box dim"/>
+        <text x="170" y="466" class="d-title dim" text-anchor="middle">Ordinary Edge &amp; other apps</text>
+        <text x="170" y="490" class="d-small" text-anchor="middle">not involved, not protected</text>
+
+        <rect x="360" y="70" width="270" height="92" rx="12" class="d-box hot"/>
+        <text x="495" y="102" class="d-title" text-anchor="middle">Browser proxy · SOCKS5</text>
+        <text x="495" y="124" class="d-mono" text-anchor="middle">127.0.0.1:1080</text>
+        <text x="495" y="146" class="d-small" text-anchor="middle">ports 80/443 · host names · public IPs</text>
+
+        <rect x="360" y="250" width="270" height="110" rx="12" class="d-box hot"/>
+        <text x="495" y="282" class="d-title" text-anchor="middle">DNS filtering engine</text>
+        <text x="495" y="304" class="d-mono" text-anchor="middle">127.0.0.1:53535</text>
+        <text x="495" y="328" class="d-small" text-anchor="middle">whitelist → blacklist → policy</text>
+        <text x="495" y="346" class="d-small" text-anchor="middle">Default Allow / Default Deny</text>
+
+        <rect x="700" y="250" width="240" height="110" rx="12" class="d-box"/>
+        <text x="820" y="286" class="d-title" text-anchor="middle">Upstream resolver</text>
+        <text x="820" y="308" class="d-mono" text-anchor="middle">1.1.1.1:53</text>
+        <text x="820" y="332" class="d-small" text-anchor="middle">permitted names only</text>
+
+        <rect x="700" y="70" width="240" height="92" rx="12" class="d-box"/>
+        <text x="820" y="102" class="d-title" text-anchor="middle">Website</text>
+        <text x="820" y="126" class="d-small" text-anchor="middle">connected by numeric IP</text>
+        <text x="820" y="146" class="d-small" text-anchor="middle">HTTPS stays encrypted</text>
+
+        <rect x="360" y="430" width="270" height="86" rx="12" class="d-box"/>
+        <text x="495" y="462" class="d-title" text-anchor="middle">Dashboard · Flask</text>
+        <text x="495" y="484" class="d-mono" text-anchor="middle">127.0.0.1:8080</text>
+        <text x="495" y="504" class="d-small" text-anchor="middle">SQLite history · Live Domain Monitor</text>
+
+        <path d="M300 116H356" class="d-line" marker-end="url(#ar)"/>
+        <text x="328" y="104" class="d-small" text-anchor="middle">CONNECT</text>
+        <path d="M495 162V246" class="d-line" marker-end="url(#ar)"/>
+        <text x="505" y="204" class="d-small">real DNS packets</text>
+        <path d="M630 305H696" class="d-line" marker-end="url(#ar)"/>
+        <text x="663" y="293" class="d-small" text-anchor="middle">allowed</text>
+        <path d="M630 116H696" class="d-line" marker-end="url(#ar)"/>
+        <text x="663" y="104" class="d-small" text-anchor="middle">to IP</text>
+        <path d="M430 246V166" class="d-line bad" marker-end="url(#ar2)"/>
+        <text x="420" y="208" class="d-small bad" text-anchor="end">NXDOMAIN → refused</text>
+        <path d="M495 430V364" class="d-line" marker-end="url(#ar)" stroke-dasharray="6 5"/>
+        <text x="505" y="402" class="d-small">rules · policy · history</text>
+      </svg>
+    </figure>
+    <div class="grid three">
+      <div class="card"><h3>1 · Ask</h3><p>The dedicated Edge window sends a SOCKS5 <code>CONNECT</code> with the <em>name</em> to the local proxy. It never looks the name up itself.</p></div>
+      <div class="card"><h3>2 · Decide</h3><p>The proxy sends real DNS packets to the filtering engine. Whitelist first, then blacklist, then the policy. One engine decides for everyone.</p></div>
+      <div class="card"><h3>3 · Connect or refuse</h3><p><code>NXDOMAIN</code> (or any failure) means refuse – no fallback to another resolver. Otherwise the proxy connects to the returned numeric address.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="policies">
+  <div class="wrap">
+    <h2>Two filtering policies</h2>
+    <p class="sub">The policy decides what happens to a name that is on <strong>no list</strong>. The lists work the same in both, and the whitelist always beats the blacklist.</p>
+    <div class="grid two">
+      <article class="card policy allow">
+        <h3>Default Allow <small>blacklist mode</small></h3>
+        <p>Everything is allowed unless it is blacklisted. Good for blocking known-bad names such as ads, trackers and malware lists.</p>
+        <table><thead><tr><th>Name is…</th><th>Result</th></tr></thead><tbody>
+          <tr><td>on the whitelist</td><td class="ok">allowed</td></tr>
+          <tr><td>on the blacklist</td><td class="bad">blocked</td></tr>
+          <tr><td>on no list</td><td class="ok">allowed (forwarded upstream)</td></tr>
+        </tbody></table>
+      </article>
+      <article class="card policy deny">
+        <h3>Default Deny <small>allowlist-only mode</small></h3>
+        <p>Everything is blocked unless it is whitelisted. Blocked names get a genuine <code>NXDOMAIN</code> and are <strong>never sent to the upstream resolver</strong>.</p>
+        <table><thead><tr><th>Name is…</th><th>Result</th></tr></thead><tbody>
+          <tr><td>on the whitelist</td><td class="ok">allowed</td></tr>
+          <tr><td>on the blacklist</td><td class="bad">blocked</td></tr>
+          <tr><td>on no list</td><td class="bad">blocked (not forwarded)</td></tr>
+        </tbody></table>
+      </article>
+    </div>
+    <ul class="ticks">
+      <li><strong>Exact vs subdomains:</strong> an entry for <code>example.com</code> covers only that name; an entry with subdomains also covers <code>www.example.com</code>. <code>notexample.com</code> never matches.</li>
+      <li><strong>Built-in exceptions to Default Deny:</strong> the offline test record <code>offline-demo.dnsguard.test</code> and DNSGuard’s own connection checks (<code>*.verify.dnsguard.test</code>), so the demo and the proof keep working.</li>
+      <li><strong>Changes apply immediately</strong> to new requests – nothing restarts – and the setting survives a restart.</li>
+    </ul>
+    <figure class="shot hero-shot"><img src="assets/default-deny.png" alt="Dashboard in Default Deny mode: recent requests show 'Blocked by Default Deny policy', 'Blocked by blacklist' and 'Allowed by whitelist'" loading="lazy" width="1280" height="1750"><figcaption>Default Deny: the Decision column tells the outcomes apart.</figcaption></figure>
+  </div>
+</section>
+
+<section id="monitor" class="band">
+  <div class="wrap">
+    <h2>Live Domain Monitor</h2>
+    <p class="sub">DNS history and live connections side by side – and rule changes that take effect on connections that are already open.</p>
+    <div class="grid two align">
+      <div>
+        <p><strong>The problem it solves.</strong> A browser keeps connections open and reuses them. Without enforcement, a name blacklisted while a page is open can keep working, because the old connection is never checked again. DNSGuard keeps a registry of the connections that pass through its proxy and re-checks every one of them with the same rules whenever a rule or the policy changes. Connections that are no longer allowed are closed on both sides; the others stay open.</p>
+        <table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody>
+          <tr><td><strong>Block</strong></td><td>Removes the name’s own whitelist entry, adds a blacklist entry. If a broader whitelist entry covers it, nothing is changed and the conflict is explained.</td></tr>
+          <tr><td><strong>Allow</strong></td><td>Removes the name’s own blacklist entry. If something broader still blocks it, adds a whitelist entry for exactly that name and keeps the broad rule.</td></tr>
+          <tr><td><strong>Reset rule</strong></td><td>Removes the name’s own entries; broader rules and the policy decide.</td></tr>
+          <tr><td><strong>Disconnect</strong></td><td>Closes the open connections to the name. No rule changes.</td></tr>
+        </tbody></table>
+        <p class="note">Content the browser already downloaded (a page on screen) can stay visible until it is reloaded; DNSGuard stops further network communication with the blocked name.</p>
+      </div>
+      <figure class="shot"><img src="assets/live-monitor.png" alt="Live Domain Monitor: one row per domain with DNS request counts, open connections, the current decision and Block, Allow, Reset rule and Disconnect buttons" loading="lazy" width="1280" height="1250"><figcaption>One row per domain: past DNS activity next to connections open now.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>Screenshots</h2>
+    <p class="sub">Real screenshots of the application. They contain only fictional <code>*.example.test</code> names and <code>example.*</code> – no personal data. Ports differ from the defaults because the screenshots were made on spare ports.</p>
+    <div class="grid two">
+      <figure class="shot"><img src="assets/browser-protection.png" alt="Browser Protection panel: DNS server running, proxy running, protected browser open, connection verified" loading="lazy" width="1280" height="520"><figcaption>Four separate facts: running is not the same as verified.</figcaption></figure>
+      <figure class="shot"><img src="assets/domain-lists.png" alt="Domain Lists page with blacklist, whitelist and an imported blocklist with a View domains button" loading="lazy" width="1280" height="1100"><figcaption>Blacklist, whitelist and imported blocklists.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="demo" class="band">
+  <div class="wrap">
+    <h2>Try the idea: interactive simulation</h2>
+    <p class="demo-flag" role="note"><strong>DEMONSTRATION ONLY.</strong> This simulation runs entirely in your browser with made-up names. It does <em>not</em> use the real DNSGuard application, sends no DNS queries and opens no connections. It only mimics the decision rules.</p>
+
+    <div class="sim">
+      <div class="sim-col">
+        <h3>1 · Rules</h3>
+        <fieldset>
+          <legend>Filtering policy</legend>
+          <label><input type="radio" name="sim-policy" value="allow" checked> Default Allow</label>
+          <label><input type="radio" name="sim-policy" value="deny"> Default Deny</label>
+        </fieldset>
+        <label class="stack">Blacklist <small>one per line · <code>name</code> = exact · <code>*.name</code> = name and subdomains</small>
+          <textarea id="sim-black" rows="5" spellcheck="false">*.ads.example.test
+tracker.example.test
+*.malware.example.test</textarea></label>
+        <label class="stack">Whitelist <small>whitelist always wins</small>
+          <textarea id="sim-white" rows="4" spellcheck="false">docs.example.test
+*.school.example.test</textarea></label>
+      </div>
+
+      <div class="sim-col">
+        <h3>2 · Look up a name</h3>
+        <form id="sim-form" class="row">
+          <input id="sim-domain" value="www.ads.example.test" aria-label="Domain to look up" autocomplete="off" spellcheck="false">
+          <button class="btn" type="submit">Resolve</button>
+        </form>
+        <div class="chips" id="sim-presets" aria-label="Examples"></div>
+        <div id="sim-flow" class="flow" aria-live="polite">
+          <div class="step" data-step="browser">Browser asks the proxy<br><small id="sim-s1">–</small></div>
+          <div class="arrow">→</div>
+          <div class="step" data-step="engine">DNS engine decides<br><small id="sim-s2">–</small></div>
+          <div class="arrow">→</div>
+          <div class="step" data-step="result">Result<br><small id="sim-s3">–</small></div>
+        </div>
+        <p id="sim-why" class="why">Press <em>Resolve</em>.</p>
+      </div>
+
+      <div class="sim-col">
+        <h3>3 · Open connections</h3>
+        <p class="small">Pretend tunnels. After you edit the rules or the policy, press <em>Apply rules</em>: tunnels that are no longer allowed are closed, the others stay open.</p>
+        <ul id="sim-tunnels" class="tunnels"></ul>
+        <button class="btn ghost" id="sim-apply" type="button">Apply rules</button>
+        <p id="sim-log" class="why" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stack">
+  <div class="wrap">
+    <h2>Technology stack</h2>
+    <ul class="chips big">
+      <li>Python 3.10+</li><li>dnslib</li><li>Flask</li><li>SQLite</li><li>socketserver &amp; sockets</li>
+      <li>SOCKS5 (RFC 1928)</li><li>Microsoft Edge</li><li>HTML · CSS · JavaScript</li><li>unittest · 271 tests</li>
+    </ul>
+    <p class="sub">Only two third-party libraries (<code>dnslib</code> and <code>Flask</code>). No outside scripts, fonts or trackers on the dashboard – and none on this page.</p>
+  </div>
+</section>
+
+<section id="install" class="band">
+  <div class="wrap narrow">
+    <h2>Install on Windows</h2>
+    <ol class="steps">
+      <li><strong>Requirements:</strong> Windows 10/11, <a href="https://www.python.org/downloads/">Python 3.10+</a> (tick <em>Add python.exe to PATH</em>) and Microsoft Edge. No administrator rights.</li>
+      <li><a href="https://github.com/Admantite/DNSGuard/releases/download/v1.0.0/DNSGuard-1.0.0.zip">Download the ZIP</a> and extract it anywhere (or <code>git clone https://github.com/Admantite/DNSGuard.git</code>).</li>
+      <li>Double-click <strong><code>Setup.bat</code></strong> once. It creates a private <code>.venv</code> and installs two libraries.</li>
+      <li>Double-click <strong><code>Start DNSGuard.bat</code></strong>. The dashboard opens at <code>http://127.0.0.1:8080</code>. Keep the black window open.</li>
+      <li>Press <strong>Launch DNSGuard Edge</strong>, browse, and watch Query History and the Live Domain Monitor.</li>
+    </ol>
+    <pre><code>python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py</code></pre>
+    <div class="cta">
+      <a class="btn big" href="https://github.com/Admantite/DNSGuard/releases/download/v1.0.0/DNSGuard-1.0.0.zip">Download Project</a>
+      <a class="btn big ghost" href="https://github.com/Admantite/DNSGuard">View Source Code</a>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap narrow">
+    <h2>Honest limitations</h2>
+    <ul class="ticks">
+      <li>Only the <strong>DNSGuard Edge window</strong> is protected – not the whole laptop, other browsers or other programs.</li>
+      <li>Content already downloaded (a page on screen) can stay visible until reloaded.</li>
+      <li>Domain level only: it cannot block one page, inspect traffic or detect malware. HTTPS is passed through unread.</li>
+      <li>Tested with Edge 158 on Windows 11; other versions may differ. Teaching scale, not load-tested.</li>
+    </ul>
+    <p class="note">This website is a static showcase. The real DNSGuard runs only on your own computer and is never exposed to the internet.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div><strong>DNSGuard</strong> · MIT licence · built with the help of Claude Code (Anthropic)</div>
+    <div><a href="https://github.com/Admantite/DNSGuard">Source</a> · <a href="https://github.com/Admantite/DNSGuard/releases">Releases</a> · <a href="https://github.com/Admantite/DNSGuard/blob/main/README.md">README</a></div>
+  </div>
+</footer>
+
+<div id="lightbox" class="lightbox" hidden><button type="button" aria-label="Close image">×</button><img alt=""></div>
+<script src="site.js"></script>
+</body>
+</html>
